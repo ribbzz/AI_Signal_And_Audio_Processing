@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data and generated outputs (large, not versioned)
+data/
+*.wav
+*.mp3
+*.flac
+*.tar.gz
+*.zip
+outputs/
+
+# Model checkpoints
+models/*.pt
+models/*.pth
+models/*.ckpt
+models/*.joblib
+models/*.pkl
+
+# OS / editor
+.DS_Store
+__MACOSX/
+.vscode/
+.idea/
