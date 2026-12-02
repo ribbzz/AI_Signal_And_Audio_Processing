@@ -6,6 +6,8 @@ EPITA course project (50% of the final grade).
 
 **Team:** Rabeeh Abou Ismail · Amjad Bsat · Majd Hammoud
 
+> **Deadline: Saturday 5 December 2026, morning (Session 6).** The pipeline must be ready to run when the session starts.
+
 ## The task
 
 A farmer leaves a microphone near the animals overnight. Given the `.wav` recording, our system must detect every **sound event** (start time, end time, label) for five animal classes: **dog, cat, sheep, cow, rooster**. It must also handle a sixth **background** class: silence, ambient noise and any other sound.
@@ -53,7 +55,7 @@ Each person owns one workstream from start to finish, including its part of the 
 
 ### Amjad Bsat: data and the classical ML approach
 
-- **Data sourcing:** extend the seed set with the full ESC-50 (other folds and classes for background), Freesound, other open datasets and our own recordings. Record the source and license of every clip.
+- **Data sourcing:** the seed set already contains every ESC-50 clip for our five animals (40 each). Extra animal clips must therefore come from Freesound or other open datasets such as FSD50K or AudioSet. The rest of ESC-50 (about 1,800 clips from 45 other classes) is a quick source of background sound. Record the source and license of every clip.
 - **Cleaning:** resample everything to a common rate, convert to mono, normalize loudness, and trim or segment clips so that labels match the audio actually containing the sound.
 - **Background class:** silence, wind, rain, insects, machinery, human voices and other farm noises. This is what lets the system "say nothing".
 - **Splits and data card:** leakage-free train and validation splits, plus a short data card listing counts per class and the decisions made.
@@ -89,18 +91,30 @@ Suggested defaults:
 
 A 0.25 s hop keeps the timing error well below the 500 ms tolerance.
 
-## Plan
+## Schedule (3-day sprint)
 
-| Phase | Goal | Owners |
-| --- | --- | --- |
-| 1. Setup | Repo, environment, shared interface, baseline features, first synthetic soundscapes | All |
-| 2. Data | Extended and cleaned dataset, background class, leakage-free splits | Amjad (data); Rabeeh (soundscapes) |
-| 3. Models | First classical and deep learning models scored by the evaluation harness | Amjad; Majd |
-| 4. Post-processing | Tuned thresholds, smoothing, gap filling and minimum duration; JSON and plot output | Rabeeh |
-| 5. Hardening | Error analysis, retraining, failure cases, timed dry runs on unseen recordings | All |
-| 6. Presentation | Slides (about 10 min) and a rehearsed demo | All |
+The priority is a pipeline that **works end to end with both models**, then improving it. Optional extras (CRNN, pretrained embeddings, recording our own audio) happen only once the basics run.
 
-Before the final session, run at least two **timed dry runs**: a fresh clone, an unseen 1-minute file and a 15-minute limit, producing both outputs with each model.
+| Day | Rabeeh | Amjad | Majd |
+| --- | --- | --- | --- |
+| **Wed 2 Dec** | Push the repo skeleton and shared interface first. Then the soundscape generator (about 20 synthetic 1-minute files with annotations) and `evaluate.py`. | Download extra animal and background audio, clean it, and make the fold-based train/validation split. Share it in a team drive with a download script. | Log-mel CNN baseline (multi-label, BCE) trained on the seed data. |
+| **Thu 3 Dec** | `postprocess.py`, `visualize.py` and `run.py` working end to end. Tune thresholds and gaps on the soundscapes. | Classical model v1 (features plus classifier) behind `predict_frames`, scored on the soundscapes. | Retrain on Amjad's extended data with mixup and augmentation. CNN v1 behind `predict_frames`, scored on the soundscapes. |
+| **Fri 4 Dec** | Freeze both models **by 14:00**. Two timed dry runs on new soundscapes (fresh clone, 15-minute limit). Collect failure cases. | Data and classical slides. Fix bugs found in the dry runs. | Deep learning and failure-analysis slides. Fix bugs found in the dry runs. |
+| **Sat 5 Dec** | Run the demo and present. | Present. | Present. |
+
+**Check-ins:** a 10-minute call every evening (Wed, Thu, Fri) to share scores on the soundscapes and agree the next day's work.
+
+## How we work
+
+The course gives no rules on how the group should organize itself. The brief only says groups of 3, a 10-minute presentation and a live run. These are our own rules:
+
+- **Branches and pull requests:** one branch per task (`amjad/data`, `majd/cnn`, `rabeeh/pipeline` and so on), merged into `main` through a pull request. `main` must always run.
+- **Reviews:** another team member skims and approves each pull request within a few hours. Don't block on reviews in the last 48 hours.
+- **The shared interface is fixed:** `predict_frames` and the class order don't change without telling the others.
+- **Data stays out of git:** share data in a team drive plus `scripts/download_data.py`. Trained models are small, so commit them to `models/` (each file under 100 MB) so a fresh clone can run the demo.
+- **Environment:** a single `pyproject.toml` managed with `uv`. Add dependencies through it, never with a stray `pip install`.
+- **Demo machine:** Rabeeh's laptop (RTX 2070). A backup is a Colab notebook that clones the repo and runs `run.py`.
+- **Notes for the slides:** everyone writes down every decision and failure they notice in `docs/notes.md` as they go. That file becomes the "why we chose it" and "where it fails" parts of the presentation.
 
 ## Presentation (10 min)
 
@@ -126,5 +140,5 @@ src/
   visualize.py   # waveform/spectrogram + event segments
   soundscapes.py # synthetic evaluation mixtures
 run.py           # wav -> events.json + events.png
-models/          # trained checkpoints (or download script)
+models/          # trained checkpoints, committed (each < 100 MB)
 ```
