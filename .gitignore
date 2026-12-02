@@ -14,13 +14,6 @@ data/
 *.zip
 outputs/
 
-# Model checkpoints
-models/*.pt
-models/*.pth
-models/*.ckpt
-models/*.joblib
-models/*.pkl
-
 # OS / editor
 .DS_Store
 __MACOSX/
