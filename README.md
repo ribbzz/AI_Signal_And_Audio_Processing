@@ -127,18 +127,48 @@ The course gives no rules on how the group should organize itself. The brief onl
 | Where the system fails and why | Majd and Rabeeh |
 | Live result on the unseen recording | Rabeeh |
 
+## Quickstart
+
+Install [uv](https://docs.astral.sh/uv/), then:
+
+```bash
+uv sync                      # core dependencies (add --extra dl for PyTorch)
+uv run pytest -q             # unit tests
+
+# 1. Data (not in git): copy the course seed dataset into data/seed/
+uv run python scripts/download_data.py --seed "/path/to/Support de cours/project/dataset"
+
+# 2. Synthetic 1-minute test recordings with ground truth, from held-out fold 5
+uv run python -m farmsed.soundscapes --data data/seed --out data/soundscapes --n 20 --folds 5
+
+# 3. Run the pipeline on one file (baseline = placeholder until the real models exist)
+uv run python run.py data/soundscapes/soundscape_000.wav --model baseline \
+    --ref data/soundscapes/soundscape_000.json
+
+# 4. Score a folder of predictions against the ground truth
+uv run python -m farmsed.evaluate --pred outputs/ --ref data/soundscapes/
+```
+
+On presentation day: `uv run python run.py <recording>.wav --model classic` and again with `--model dl`. Each writes `outputs/<name>_<model>.json` and `.png`.
+
 ## Repository layout
 
 ```
-data/            # not committed: raw/, processed/, soundscapes/ (+ data card)
-src/
-  features.py    # shared framing + feature extraction
-  classic/       # classical ML training + predict_frames
-  dl/            # deep learning training + predict_frames
-  postprocess.py # frame probabilities -> events
-  evaluate.py    # event-based metrics, ±500 ms tolerance
-  visualize.py   # waveform/spectrogram + event segments
-  soundscapes.py # synthetic evaluation mixtures
-run.py           # wav -> events.json + events.png
-models/          # trained checkpoints, committed (each < 100 MB)
+src/farmsed/
+  config.py       # shared constants: class order, sample rate, window/hop
+  audio.py        # load_audio + frame_audio (the shared time grid)
+  interface.py    # predict_frames contract, load_model, energy baseline
+  classic/model.py# classical features + classifier          (Amjad)
+  dl/model.py     # log-mel CNN / CRNN                       (Majd)
+  postprocess.py  # frame probabilities -> events             (Rabeeh)
+  evaluate.py     # event-based P/R/F1 with ±0.5 s tolerance  (Rabeeh)
+  visualize.py    # spectrogram + per-animal event rows       (Rabeeh)
+  soundscapes.py  # synthetic test recordings + ground truth  (Rabeeh)
+run.py            # wav -> events JSON + plot
+scripts/          # data download / preparation
+params/           # tuned post-processing settings per model
+models/           # trained checkpoints, committed (each < 100 MB)
+docs/notes.md     # decisions and failure log for the slides
+data/             # not committed: seed/, raw/, soundscapes/
+tests/            # pytest unit tests
 ```
