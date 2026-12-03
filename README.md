@@ -108,13 +108,114 @@ The priority is a pipeline that **works end to end with both models**, then impr
 
 The course gives no rules on how the group should organize itself. The brief only says groups of 3, a 10-minute presentation and a live run. These are our own rules:
 
-- **Branches and pull requests:** one branch per task (`amjad/data`, `majd/cnn`, `rabeeh/pipeline` and so on), merged into `main` through a pull request. `main` must always run.
+- **Branches:**
+  - `main`: **stable only**. It receives merges from `dev` only, once tests pass and the pipeline runs end to end. The presentation runs from `main`.
+  - `dev`: the integration branch and the repo's default branch. All feature work is merged here.
+  - Feature branches: one per task, created from `dev` and named `<name>/<topic>` (`amjad/data`, `amjad/classic`, `majd/cnn`, `rabeeh/tuning`...). Open the pull request **into `dev`**, never into `main`.
+  - Both `main` and `dev` are protected: nobody pushes to them directly, and everything goes through a pull request.
 - **Reviews:** another team member skims and approves each pull request within a few hours. Don't block on reviews in the last 48 hours.
+- **Before opening a pull request:** `uv run pytest -q` passes, and `run.py` works on at least one soundscape with your model.
 - **The shared interface is fixed:** `predict_frames` and the class order don't change without telling the others.
 - **Data stays out of git:** share data in a team drive plus `scripts/download_data.py`. Trained models are small, so commit them to `models/` (each file under 100 MB) so a fresh clone can run the demo.
 - **Environment:** a single `pyproject.toml` managed with `uv`. Add dependencies through it, never with a stray `pip install`.
 - **Demo machine:** Rabeeh's laptop (RTX 2070). A backup is a Colab notebook that clones the repo and runs `run.py`.
 - **Notes for the slides:** everyone writes down every decision and failure they notice in `docs/notes.md` as they go. That file becomes the "why we chose it" and "where it fails" parts of the presentation.
+
+## What Amjad and Majd need to do
+
+The shared code is ready: framing, event merging, scoring, plots, test recordings and `run.py` all work. Your job is to make your model implement **one function**, `predict_frames`. Everything else then works with your model automatically.
+
+### 1. Set up (about 10 minutes)
+
+```bash
+git clone https://github.com/ribbzz/AI_Signal_And_Audio_Processing.git
+cd AI_Signal_And_Audio_Processing
+git checkout dev
+uv sync                    # Majd: uv sync --extra dl   (installs PyTorch)
+uv run pytest -q           # should print "9 passed"
+```
+
+**Data:** Rabeeh shares the course `dataset/` folder in the group chat. Then:
+
+```bash
+uv run python scripts/download_data.py --seed "/path/to/dataset"     # -> data/seed/
+uv run python -m farmsed.soundscapes --data data/seed --out data/soundscapes --n 20 --folds 5
+```
+
+**Fold 5 is reserved for testing** (the soundscapes are built from it). Train on folds 1–4 only, or the scores will lie.
+
+### 2. Create your branch from `dev`
+
+```bash
+git checkout dev && git pull
+git checkout -b amjad/classic        # or amjad/data, majd/cnn ...
+```
+
+### 3. Implement your model
+
+The contract is the same for both models:
+
+- **Input:** a path to a `.wav` file of any length.
+- **Output:** `(times, probs)`. `times` comes straight from `frame_audio`. `probs` has shape `[len(times), 6]`, holds values between 0 and 1, and its columns are in `config.CLASSES` order: dog, cat, sheep, cow, rooster, background.
+- **Multi-label:** a sigmoid or one-vs-rest probability per class. Rows don't need to sum to 1, and two animals can both be high.
+
+**Labeling training windows:** cut each training clip with `frame_audio`. A window gets the clip's animal label only if it overlaps the sound itself. ESC-50 clips have silent padding, so windows that fall in that padding are `background`. Use `farmsed.soundscapes.active_intervals(y, sr)` to find where the sound actually is. Clips from `others/` are `background`.
+
+**Amjad**, in `src/farmsed/classic/model.py`:
+
+```python
+def predict_frames(self, wav_path):
+    frames, times = frame_audio(load_audio(wav_path))
+    X = np.stack([window_features(f) for f in frames])
+    probs = self.estimator.predict_proba(X)        # e.g. a fitted OneVsRestClassifier pipeline
+    return times, probs                            # columns in CLASSES order
+```
+
+- Put the training code in `src/farmsed/classic/train.py`.
+- Save the fitted pipeline (scaler plus classifier) with `joblib.dump(..., "models/classic.joblib")`.
+- `load()` is already written.
+
+**Majd**, in `src/farmsed/dl/model.py`:
+
+```python
+def predict_frames(self, wav_path):
+    frames, times = frame_audio(load_audio(wav_path))
+    mel = librosa.feature.melspectrogram(y=frames, sr=SAMPLE_RATE, n_fft=N_FFT,
+                                         hop_length=HOP_LENGTH, n_mels=N_MELS)   # [N, n_mels, T]
+    x = torch.from_numpy(librosa.power_to_db(mel)).float().unsqueeze(1).to(self.device)
+    with torch.no_grad():
+        probs = torch.sigmoid(self.net(x)).cpu().numpy()                       # [N, 6]
+    return times, probs
+```
+
+- Put the training code in `src/farmsed/dl/train.py`.
+- Save the weights to `models/dl.pt`, and complete `load()` so it builds the network and loads them.
+- Load to CPU when there's no GPU, so the model also runs on Colab and other laptops.
+
+### 4. Test your model
+
+```bash
+uv run python run.py data/soundscapes/soundscape_000.wav --model classic --ref data/soundscapes/soundscape_000.json
+```
+
+This prints per-animal precision, recall and F1, and saves `outputs/soundscape_000_classic.png`, where your detections sit above the true events. To score all 20 soundscapes at once, run `run.py` on each file and then `python -m farmsed.evaluate --pred outputs/ --ref data/soundscapes/`.
+
+### 5. Hand in
+
+- Commit the code **and** the model file (`models/classic.joblib` or `models/dl.pt`, under 100 MB). Never commit the data.
+- Add your decisions and the failures you saw to `docs/notes.md`. That's your slide material.
+- Push your branch and open a pull request **into `dev`**. Mention the issue it closes, for example `Closes #6`.
+- Leave the event-merging settings alone. Rabeeh tunes them for both models in #3.
+
+### Deadlines
+
+| When | Amjad | Majd |
+| --- | --- | --- |
+| **Thu 3 Dec, evening** | Classical model in a pull request (#6), even if it's trained only on the seed data | CNN in a pull request (#7), even if it's trained only on the seed data |
+| **Fri 4 Dec, 14:00** | Final model, retrained on the extended data if it's ready (#5) | Final model, retrained with augmentation (#8) |
+| **Fri 4 Dec, evening** | Slides for your parts (#10) | Slides for your parts (#10) |
+
+**If the extra data isn't ready by Thursday evening, both models train on the seed data only.** A working model on less data beats a better model that isn't finished.
 
 ## Presentation (10 min)
 
