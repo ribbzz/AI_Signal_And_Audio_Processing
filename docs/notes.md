@@ -1,21 +1,60 @@
-# Decisions and failure log
+# Data, evaluation and speaker notes
 
-Write one line per decision or observed failure, as it happens. This file
-becomes the "why we chose it" and "where it fails" parts of the presentation.
+## Which recordings went into each stage?
 
-## Decisions
+The only source was the instructor-supplied ESC-50 subset. Each of five animal folders has 40 clips. The 80 recordings in `others` supply ambient and non-target sounds. We used the seed to establish a reproducible baseline and simulated overlap by mixing clips. Forty recordings per animal limit the range of microphones, environments and vocalizations represented. A real farm recording remains an external test.
 
-| Date | Who | Decision | Why / evidence |
-| --- | --- | --- | --- |
-| 2026-12-02 | Rabeeh | 1.0 s windows every 0.25 s, shared by both models | 0.25 s resolution is well inside the ±0.5 s tolerance; 1 s gives enough context for a bark or moo |
-| 2026-12-02 | Rabeeh | Multi-label outputs (one sigmoid per class) | Animals overlap; one label per frame fails by design |
-| 2026-12-02 | Rabeeh | Event merging: median smoothing, hysteresis, gap filling, minimum duration (per class, tuned on soundscapes) | Removes flicker and splits inside one vocalization |
+| Partition | ESC folds | Animal clips per species | Other clips | Use |
+|---|---|---:|---:|---|
+| Train | 1–3 | 24 | 53 | 3,600 randomized one-second windows |
+| Validation | 4 | 8 | 14 | Eight synthetic minutes for post-processing selection |
+| Test | 5 | 8 | 13 | Ten synthetic minutes for final evaluation |
 
-## Failures observed
+Original filenames preserve the ESC fold, source ID, take and category. A source-ID scan found zero shared recording IDs between these partitions. Different synthetic minutes within a partition can reuse clips. The local dataset has no individual license manifest. Credit the [ESC-50 collection and its source records](https://github.com/karolpiczak/ESC-50) when reusing the audio. The project keeps the audio outside version control.
 
-| Date | Who | Model | What failed | Likely cause |
-| --- | --- | --- | --- | --- |
+## From waveform to labels
 
-## Open questions
+Both detectors convert to mono at 22,050 Hz. Every 250 ms, a one-second window produces a 40-band log-mel image. Training selects windows with energy near their center and mixes zero, one or two animals with background at varying amplitudes. The active-window energy cutoff makes clip labels more local, but can include competing sounds and miss quiet calls.
 
-- **How granular are the teacher's events?** The soundscape ground truth splits a clip into separate events when its sounds are more than 0.3 s apart (each dog bark becomes its own event). If the teacher annotates "a dog barking for 4 s" as one event, our scores will look worse than they are. Decide together and keep `soundscapes.active_intervals(merge_gap_s=...)` consistent with the post-processing `min_gap_s`.
+The classical detector summarizes mel energy, variability, upper percentiles and cepstral changes. A regularized radial-basis kernel regressor predicts six independent scores from standardized features. The CNN learns three convolutional stages from the time-frequency image. It pools over time and trains six outputs with binary cross-entropy over 20 epochs. Both can assign two species to a window.
+
+Each species has its own high and low thresholds. A strong frame confirms a candidate region, weaker neighboring frames extend it, and median smoothing and short-gap merging reduce fragmentation. A validation grid selected the settings by per-species event F1. The 250 ms hop gives four opportunities per second to place a boundary. The one-second acoustic context can still blur a short pause.
+
+## What counted as a correct event?
+
+One prediction and one reference must agree on species and fall within 0.5 seconds at **both** ends. Each reference is matched at most once. The ten test soundscapes contain 191 reference events. Labels come from non-silent spans of the inserted clips. Overlapping spans from one species form a single continuous reference event. Other species keep their own timelines.
+
+| Species | Reference events | Classical event F1 | CNN event F1 |
+|---|---:|---:|---:|
+| Dog | 54 | .20 | .28 |
+| Cat | 52 | .34 | .35 |
+| Sheep | 21 | .04 | .09 |
+| Cow | 41 | .25 | .21 |
+| Rooster | 23 | .34 | .47 |
+| **Micro overall** | **191** | **.25** | **.29** |
+
+The classical detector matched 49 events, added 154 unmatched predictions and missed 142 references. Its precision was .24 and recall .26. The CNN matched 54, added 126 unmatched predictions and missed 137. Its precision was .30 and recall .28.
+
+## Where the system fails
+
+In the first test minute the CNN draws a cow event from 39.62 to 50.37 s. The references contain short breaks, including 40.97–41.27 s. One long prediction cannot match the separate calls at both ends. Temporal pooling and post-processing can bridge these gaps. This is a plausible explanation for the example, not a measured attribution to a single stage.
+
+Sheep was the weakest class for both models. The CNN matched only 2 of 21 reference events. The sample is small and these source clips recur in different mixtures. Looking at recall beside the plot avoids treating a blank row as proof that no sheep called.
+
+On a 250 ms grid, comparing the active species in the final timelines, micro F1 was .59 for classical and .68 for CNN. Of 257 frames containing multiple reference species, all active species were recovered in 77 and 81 frames respectively. On 1,367 background-only frames, the detectors reported at least one animal in 328 and 196 frames. Digital silence is covered separately by an automated test for both models.
+
+## Local rehearsal
+
+With the locked Python 3.12 environment installed, separate processes produced JSON and PNG for the second 60-second test recording in 6.41 seconds (classical) and 6.58 seconds (CNN), including startup. All 13 tests passed in this environment. Installation time is excluded.
+
+## Ten-minute talk
+
+| Time | Speaker | What to show |
+|---|---|---|
+| 0–2 min | Amjad | Input, output, ESC sources, splits and overlap training |
+| 2–4 min | Amjad and Majd | Handcrafted features versus learned filters |
+| 4–6 min | Rabeeh | Frame grid, thresholds, overlap and the 500 ms rule |
+| 6–8 min | Majd | Side-by-side scores, sheep recall and cow boundary example |
+| 8–10 min | Rabeeh | Open the JSON and the full timeline from the supplied recording |
+
+If the live file contains a long quiet stretch, inspect the background lanes. For a missed call, distinguish a missing species label from a correct species whose boundaries fell outside the tolerance.

@@ -66,11 +66,12 @@ def main() -> None:
     ap.add_argument("--pred", type=Path, required=True, help="folder of predicted <name>.json")
     ap.add_argument("--ref", type=Path, required=True, help="folder of reference <name>.json")
     ap.add_argument("--tolerance", type=float, default=TOLERANCE_S)
+    ap.add_argument("--model", choices=["classic", "dl", "baseline"], help="score run.py outputs for this model")
     args = ap.parse_args()
     total = None
     for ref_path in sorted(args.ref.glob("*.json")):
-        pred_path = args.pred / ref_path.name
-        pred = load_events(pred_path) if pred_path.exists() else []
+        pred_path = args.pred / (f"{ref_path.stem}_{args.model}.json" if args.model else ref_path.name)
+        pred = load_events(pred_path)
         c = match(pred, load_events(ref_path), args.tolerance)
         total = c if total is None else add(total, c)
     if total is None:
