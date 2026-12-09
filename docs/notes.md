@@ -2,11 +2,11 @@
 
 ## Which recordings went into each stage?
 
-The only source was the instructor-supplied ESC-50 subset. Each of five animal folders has 40 clips. The 80 recordings in `others` supply ambient and non-target sounds. We used the seed to establish a reproducible baseline and simulated overlap by mixing clips. Forty recordings per animal limit the range of microphones, environments and vocalizations represented. A real farm recording remains an external test.
+The first models used only the instructor-supplied ESC-50 subset. The final models add extra audio from FSD50K, UrbanSound8K and the rest of ESC-50 (see *Experiment: was the seed enough?*). Each of five animal folders has 40 clips. The 80 recordings in `others` supply ambient and non-target sounds. We used the seed to establish a reproducible baseline and simulated overlap by mixing clips. Forty recordings per animal limit the range of microphones, environments and vocalizations represented. A real farm recording remains an external test.
 
 | Partition | ESC folds | Animal clips per species | Other clips | Use |
 |---|---|---:|---:|---|
-| Train | 1–3 | 24 | 53 | 3,600 randomized one-second windows |
+| Train | 1–3 | 24 | 53 | Randomized one-second windows (3,600 for the first models; 8,000 plus extra audio for the final models) |
 | Validation | 4 | 8 | 14 | Eight synthetic minutes for post-processing selection |
 | Test | 5 | 8 | 13 | Ten synthetic minutes for final evaluation |
 
@@ -22,7 +22,7 @@ Each species has its own high and low thresholds. A strong frame confirms a cand
 
 ## What counted as a correct event?
 
-One prediction and one reference must agree on species and fall within 0.5 seconds at **both** ends. Each reference is matched at most once. The ten test soundscapes contain 191 reference events. Labels come from non-silent spans of the inserted clips. Overlapping spans from one species form a single continuous reference event. Other species keep their own timelines.
+One prediction and one reference must agree on species and fall within 0.5 seconds at **both** ends. Each reference is matched at most once. The table below is for the **first, seed-only models** on the ten test soundscapes (191 reference events); results for the final models are in the experiment section. Labels come from non-silent spans of the inserted clips. Overlapping spans from one species form a single continuous reference event. Other species keep their own timelines.
 
 | Species | Reference events | Classical event F1 | CNN event F1 |
 |---|---:|---:|---:|
@@ -35,9 +35,71 @@ One prediction and one reference must agree on species and fall within 0.5 secon
 
 The classical detector matched 49 events, added 154 unmatched predictions and missed 142 references. Its precision was .24 and recall .26. The CNN matched 54, added 126 unmatched predictions and missed 137. Its precision was .30 and recall .28.
 
+## Experiment: was the seed enough?
+
+The brief calls the seed set "intentionally small" and asks whether it is enough. We tested this directly: same features, same models and the same training and tuning recipe, adding only extra audio. Everything was scored on the same 20 held-out minutes (fold 5, soundscape seeds 51 and 7), with event-merging settings re-tuned on the fold-4 validation recordings each time.
+
+**Extra audio** (`scripts/fetch_extra.py`, not committed; `data/extra/manifest.csv` lists the source and license of each clip):
+
+| Class | Extra clips | Source |
+|---|---:|---|
+| Dog | 881 | FSD50K `Dog` (422) + UrbanSound8K `dog_bark` (459) |
+| Cat | 192 | FSD50K `Cat` + `Meow` |
+| Rooster | 66 | FSD50K `Chicken_and_rooster` with a rooster keyword |
+| Cow | 33 | FSD50K livestock clips with a cow keyword (no cow label exists) |
+| Sheep | 21 | FSD50K livestock clips with a sheep keyword |
+| Background | 1,586 | ESC-50 folds 1–3 other classes (hen, pig, crow…) + UrbanSound8K |
+
+Any clip sharing a Freesound ID with a seed clip was dropped (about 10% of the FSD50K animal clips), so no test recording leaks into training. FSD50K was limited to 12 clips per uploader.
+
+**Event F1 on the 20 held-out minutes:**
+
+| Training data | Classical | CNN |
+|---|---:|---:|
+| Seed only, 3,600 windows (the first models) | .25 | .27 |
+| Seed only, 8,000 windows, seed 42 / seed 7 | .25 / .24 | .28 / .25 |
+| **Seed + extra, 8,000 windows, seed 42 / seed 7** | **.28 / .29** | **.33 / .30** |
+
+The seed-only rows control for the larger number of training windows: without new audio, more windows don't help. The extra audio adds about +.04 (classical) and +.05 (CNN) on both random seeds, mostly by cutting false alarms (CNN: 274 → 185 unmatched predictions; precision .38).
+
+**Per class (seed 42, seed only → seed + extra):**
+- Dog false alarms halved (classical 115 → 59, CNN 76 → 33). Dog recall stays low: most short barks are still missed.
+- Cat and rooster improve for both models.
+- Sheep barely moves: only 2 extra minutes of sheep exist in FSD50K under our filters.
+- Cow gets worse for the classical model (.40 → .30). Several FSD50K "cow" clips are bulls or chewing rather than mooing, because cow and sheep have no labels of their own and were picked by title keywords.
+
+**Answer:** the seed was not enough. More varied audio helps exactly where we could find it (dog, cat, rooster) and not where we couldn't (sheep). Label quality matters as much as quantity (cow).
+
+## How strict is our scoring?
+
+Our scorer requires **both** the start and the end to be within 0.5 s. The brief only says "a +/- 500 ms margin for your event detections", so we also scored the same predictions (20 held-out minutes) with looser rules:
+
+![Event F1 by matching rule](scoring-rules.png)
+
+| Matching rule | Classical (first → final) | CNN (first → final) |
+|---|---:|---:|
+| Both ends within 0.5 s (ours) | .25 → .28 | .27 → .33 |
+| Start within 0.5 s only | .41 → .44 | .46 → .53 |
+| Any overlap in time | .51 → .54 | .59 → .64 |
+
+The same detections roughly double in F1 between the strictest and the loosest rule, so **most errors are about exact boundaries, not about the wrong animal**. If calls of one animal less than 1 s apart count as one event (e.g. a barking spell), the final CNN reaches .76 with "any overlap". We report the strict number as our main result.
+
+![Reference vs first and final CNN on one held-out minute](extra-data-example.png)
+
+On this typical held-out minute (strict F1 .37 → .44), the extra audio removes the rooster false alarms between 37 and 46 s, while sheep and cow are found in the right places with boundaries about a second off. Both CNNs merge the quick meows at 41–46 s and miss the early dog barks. The final CNN adds a false cow on top of a sheep call (cow/sheep confusion).
+
+## Two attempts to sharpen boundaries (both failed)
+
+Because boundaries looked like the main error, we tried to fix them in post-processing. Settings were tuned on the fold-4 validation minutes and checked on the 20 test minutes.
+
+1. **Snap boundaries to the audio (energy envelope + spectral-flux onsets).** Trim each event to where the mix is loud, split it at quiet gaps, snap starts to onsets. No setting beat "off" on validation (CNN F1 .346 off vs .22–.26 on). Reason: in a mix, the animal is only about 3 dB louder than the background and the other animals (median −28 dB inside true events vs −31 dB for the loudest 10% outside), so loudness cannot tell where *this* animal starts.
+2. **Decide every 0.1 s instead of every 0.25 s.** No gain (classical .25, CNN .26). Each decision still looks at a 1 s window, so the model's timing stays blurred by about ±0.5 s.
+
+A closer look also corrected our diagnosis: boundaries are not biased on average (median start error −0.12 s, 77% of starts within 0.5 s); the strict rule mostly fails on **ends** (about 40% more than 0.5 s off) and on merged or split calls. Fixing that needs a model that decides per short frame (for example a CNN followed by a GRU/LSTM producing a label every ~50 ms), which is the next step we would take.
+
 ## Where the system fails
 
-In the first test minute the CNN draws a cow event from 39.62 to 50.37 s. The references contain short breaks, including 40.97–41.27 s. One long prediction cannot match the separate calls at both ends. Temporal pooling and post-processing can bridge these gaps. This is a plausible explanation for the example, not a measured attribution to a single stage.
+In the first test minute the first (seed-only) CNN draws a cow event from 39.62 to 50.37 s. The references contain short breaks, including 40.97–41.27 s. One long prediction cannot match the separate calls at both ends. Temporal pooling and post-processing can bridge these gaps. This is a plausible explanation for the example, not a measured attribution to a single stage.
 
 Sheep was the weakest class for both models. The CNN matched only 2 of 21 reference events. The sample is small and these source clips recur in different mixtures. Looking at recall beside the plot avoids treating a blank row as proof that no sheep called.
 
@@ -45,7 +107,7 @@ On a 250 ms grid, comparing the active species in the final timelines, micro F1 
 
 ## Local rehearsal
 
-With the locked Python 3.12 environment installed, separate processes produced JSON and PNG for the second 60-second test recording in 6.41 seconds (classical) and 6.58 seconds (CNN), including startup. All 13 tests passed in this environment. Installation time is excluded.
+Final models, 9 December, fresh clone of the branch: `uv sync --locked --extra dl` plus the 13 tests took 18 s. On a new held-out minute delivered as a 44.1 kHz stereo file (the format we might receive), both models produced their JSON and plot in 7.3 s together (classical 1.2 s, CNN 2.2 s plus startup); strict event F1 on that minute was .28 (classical) and .31 (CNN). Earlier rehearsals also covered a 48 kHz 24-bit file with spaces in its name, a 75 s recording, and the Colab backup notebook's code (run locally; the Colab runtime itself is untested).
 
 ## Ten-minute talk
 

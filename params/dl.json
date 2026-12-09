@@ -7,9 +7,9 @@
     "min_dur_s": 0.2
   },
   "cat": {
-    "on": 0.7,
-    "off": 0.5249999999999999,
-    "median_frames": 1,
+    "on": 0.85,
+    "off": 0.6375,
+    "median_frames": 3,
     "min_gap_s": 0.2,
     "min_dur_s": 0.2
   },
@@ -28,8 +28,8 @@
     "min_dur_s": 0.2
   },
   "rooster": {
-    "on": 0.25,
-    "off": 0.1875,
+    "on": 0.7,
+    "off": 0.5249999999999999,
     "median_frames": 3,
     "min_gap_s": 0.2,
     "min_dur_s": 0.2
