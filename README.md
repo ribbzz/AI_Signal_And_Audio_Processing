@@ -17,20 +17,31 @@ uv run --no-sync python run.py "recording.wav" --model dl
 
 Open `outputs/recording_classic.json` and `outputs/recording_classic.png`, or the corresponding `_dl` files. Each JSON object contains `animal`, `event_start` and `event_end` in seconds from the beginning of the file. The two commands can run offline once installed. The weights and thresholds live in `models/` and `params/`. For a known reference, append `--ref reference.json` to print event scores and overlay the reference on the plot.
 
-**Presentation:** Group 3, Saturday 12 December 2026. The team schedule has audio delivery at 10:15 and presentation at 10:30. Open [the local slide deck](docs/presentation.html) in a browser. Use Page Down to advance. [Evaluation and speaker notes](docs/notes.md) include the timing criterion and a worked failure example.
+The [Colab backup](docs/backup.ipynb) runs the same commands in Colab if the demo laptop fails. It uses `main` by default, so set it up before the session.
 
-The [Colab backup](docs/backup.ipynb) is prepared for use after the reviewed checkpoints are available on the selected remote revision. The local demo uses the working-tree checkpoints immediately.
+## Presentation day (Group 3: Saturday 12 December, 10:30–11:00, online)
+
+The teacher sends the test audio **15 minutes before our slot**, and the JSON and plot must be ready when the slot starts. The slot lasts **30 minutes**: 10 minutes of presentation, 10 minutes of result evaluation and 10 minutes of questions. Open [the slide deck](docs/presentation.html) in a browser and advance with Page Down. The [speaker notes](docs/notes.md) have the talk plan, the scores and a worked failure example.
+
+| Time | What happens |
+| --- | --- |
+| **Before 10:00** | All three in a call. On the demo laptop: `git pull` on `main`, `uv sync --locked --extra dl`, tests pass, slides open. The Colab backup is set up as well. |
+| **10:15** | The test audio arrives. Run `run.py` on it with `--model classic`, then with `--model dl` (a few seconds each). |
+| **10:15–10:30** | Open both JSON files and plots, and agree how to explain the detections, the misses and where the two models disagree. |
+| **10:30–10:40** | Presentation (speakers in `docs/notes.md`). |
+| **10:40–10:50** | Result evaluation: walk through the JSON and plot for both models on the test audio. |
+| **10:50–11:00** | Questions: each person answers for their own part. Majd should be ready to explain the CNN, and Amjad the data and the classical model. |
 
 ## Reproduce training and evaluation
 
-The course seed is supplied separately. In this workspace its location is `../project/dataset`. Training replaces both local checkpoints. Tuning replaces the selected model's thresholds.
+The course seed is supplied separately (course OneDrive: `Support de cours/project/dataset`). Copy it to `data/seed/` with `uv run --no-sync python scripts/download_data.py --seed <path-to-dataset>`. Training replaces both local checkpoints. Tuning replaces the selected model's thresholds.
 
 ```sh
-uv run --no-sync python scripts/train.py --data ../project/dataset
-uv run --no-sync python -m farmsed.soundscapes --data ../project/dataset --out data/validation --n 8 --folds 4 --seed 41
+uv run --no-sync python scripts/train.py --data data/seed
+uv run --no-sync python -m farmsed.soundscapes --data data/seed --out data/validation --n 8 --folds 4 --seed 41
 uv run --no-sync python scripts/tune.py --validation data/validation --model classic
 uv run --no-sync python scripts/tune.py --validation data/validation --model dl
-uv run --no-sync python -m farmsed.soundscapes --data ../project/dataset --out data/rehearsal --n 10 --folds 5 --seed 51
+uv run --no-sync python -m farmsed.soundscapes --data data/seed --out data/rehearsal --n 10 --folds 5 --seed 51
 ```
 
 To repeat the full evaluation on Windows, run from PowerShell:
