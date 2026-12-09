@@ -6,7 +6,7 @@ EPITA course project (50% of the final grade).
 
 **Team:** Rabeeh Abou Ismail · Amjad Bsat · Majd Hammoud
 
-> **Deadline: Saturday 12 December 2026, morning (Session 6, moved from 5 December).** The pipeline must be ready to run when the session starts.
+> **Presentation: Saturday 12 December 2026, Group 3 slot 10:30–11:00, online (moved from 5 December).** The test audio arrives at **10:15**, and the JSON and plot must be ready by 10:30.
 
 ## The task
 
@@ -27,7 +27,7 @@ For each input file, the pipeline produces:
    ```
 2. **A visualization**: the waveform or spectrogram of the full file, with each detected event drawn as a segment and one color or row per animal.
 
-**Presentation day:** we receive an unseen recording of about 1 minute and have **15 minutes** to produce the JSON and the plot, then **10 minutes** to present. The pipeline must be ready to run with a single command before the session starts.
+**Presentation day:** the teacher sends each group an unseen recording of about 1 minute **15 minutes before its slot**. The JSON and the plot must be ready when the slot starts. Each group then has **30 minutes**: 10 minutes of presentation, 10 minutes of result evaluation and 10 minutes of questions. The pipeline must be ready to run with a single command beforehand.
 
 ## Seed data
 
@@ -101,7 +101,7 @@ The priority is a pipeline that **works end to end with both models**, then impr
 | **Wed 9 Dec** | Tuning script for the post-processing and the Colab backup notebook (neither needs the real models). | Set up (README guide), start the classical model on the seed data. | Set up (README guide), start the CNN on the seed data. |
 | **Thu 10 Dec** | Review and merge model pull requests. Run the first scores on the soundscapes. | **Classical model in a pull request by the evening** (seed data is fine). Extra data only if time allows. | **CNN in a pull request by the evening** (seed data is fine). |
 | **Fri 11 Dec** | Freeze both models **by 14:00**. Tune post-processing per model, then two timed dry runs (fresh clone, unseen soundscape, 15-minute limit). Collect failure plots. | Retrain with extra data if ready (before 14:00). Data and classical slides. | Retrain with augmentation (before 14:00). Deep learning and failure-analysis slides. |
-| **Sat 12 Dec** | Run the demo and present. | Present. | Present. |
+| **Sat 12 Dec** | 10:15: run both models on the test audio. 10:30: present (Group 3 slot). | Present. | Present. |
 
 **Check-ins:** a 10-minute call every evening (Wed, Thu, Fri) to share scores on the soundscapes and agree the next day's work.
 
@@ -218,7 +218,19 @@ This prints per-animal precision, recall and F1, and saves `outputs/soundscape_0
 
 **If the extra data isn't ready by Thursday evening, both models train on the seed data only.** A working model on less data beats a better model that isn't finished.
 
-## Presentation (10 min)
+## Presentation day (Group 3: 10:30–11:00, online)
+
+| Time | What happens |
+| --- | --- |
+| **Before 10:00** | All three online and in a call together. Fresh `git pull` of `main` on the demo laptop, `uv run pytest -q` passes, slides open. Backup: the Colab notebook is ready, and so is a second laptop with the repo. |
+| **10:15** | The teacher sends the test audio. Rabeeh runs `uv run python run.py <audio>.wav --model classic`, then `--model dl` (each takes seconds). |
+| **10:15–10:30** | Open both plots and check them quickly, so we're ready to explain them. Keep the JSON and the plots ready to share on screen. |
+| **10:30** | Join the teacher's virtual meeting (Group 3 slot). |
+| **10:30–10:40** | Presentation (table below). |
+| **10:40–10:50** | Result evaluation: show the JSON and the plot for both models on the test audio, and explain the detections, the misses and why. |
+| **10:50–11:00** | Questions: each person answers for their own part. |
+
+### Presentation (10 min)
 
 | Part | Speaker |
 | --- | --- |
