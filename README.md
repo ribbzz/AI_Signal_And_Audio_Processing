@@ -6,7 +6,7 @@ EPITA course project (50% of the final grade).
 
 **Team:** Rabeeh Abou Ismail · Amjad Bsat · Majd Hammoud
 
-> **Deadline: Saturday 5 December 2026, morning (Session 6).** The pipeline must be ready to run when the session starts.
+> **Deadline: Saturday 12 December 2026, morning (Session 6, moved from 5 December).** The pipeline must be ready to run when the session starts.
 
 ## The task
 
@@ -91,16 +91,17 @@ Suggested defaults:
 
 A 0.25 s hop keeps the timing error well below the 500 ms tolerance.
 
-## Schedule (3-day sprint)
+## Schedule (final sprint to Sat 12 Dec)
 
 The priority is a pipeline that **works end to end with both models**, then improving it. Optional extras (CRNN, pretrained embeddings, recording our own audio) happen only once the basics run.
 
 | Day | Rabeeh | Amjad | Majd |
 | --- | --- | --- | --- |
-| **Wed 2 Dec** | Push the repo skeleton and shared interface first. Then the soundscape generator (about 20 synthetic 1-minute files with annotations) and `evaluate.py`. | Download extra animal and background audio, clean it, and make the fold-based train/validation split. Share it in a team drive with a download script. | Log-mel CNN baseline (multi-label, BCE) trained on the seed data. |
-| **Thu 3 Dec** | `postprocess.py`, `visualize.py` and `run.py` working end to end. Tune thresholds and gaps on the soundscapes. | Classical model v1 (features plus classifier) behind `predict_frames`, scored on the soundscapes. | Retrain on Amjad's extended data with mixup and augmentation. CNN v1 behind `predict_frames`, scored on the soundscapes. |
-| **Fri 4 Dec** | Freeze both models **by 14:00**. Two timed dry runs on new soundscapes (fresh clone, 15-minute limit). Collect failure cases. | Data and classical slides. Fix bugs found in the dry runs. | Deep learning and failure-analysis slides. Fix bugs found in the dry runs. |
-| **Sat 5 Dec** | Run the demo and present. | Present. | Present. |
+| **Done (2–3 Dec)** | Repo skeleton, shared interface, soundscape generator, `evaluate.py`, `postprocess.py`, `visualize.py`, `run.py`. | | |
+| **Wed 9 Dec** | Tuning script for the post-processing and the Colab backup notebook (neither needs the real models). | Set up (README guide), start the classical model on the seed data. | Set up (README guide), start the CNN on the seed data. |
+| **Thu 10 Dec** | Review and merge model pull requests. Run the first scores on the soundscapes. | **Classical model in a pull request by the evening** (seed data is fine). Extra data only if time allows. | **CNN in a pull request by the evening** (seed data is fine). |
+| **Fri 11 Dec** | Freeze both models **by 14:00**. Tune post-processing per model, then two timed dry runs (fresh clone, unseen soundscape, 15-minute limit). Collect failure plots. | Retrain with extra data if ready (before 14:00). Data and classical slides. | Retrain with augmentation (before 14:00). Deep learning and failure-analysis slides. |
+| **Sat 12 Dec** | Run the demo and present. | Present. | Present. |
 
 **Check-ins:** a 10-minute call every evening (Wed, Thu, Fri) to share scores on the soundscapes and agree the next day's work.
 
@@ -211,9 +212,9 @@ This prints per-animal precision, recall and F1, and saves `outputs/soundscape_0
 
 | When | Amjad | Majd |
 | --- | --- | --- |
-| **Thu 3 Dec, evening** | Classical model in a pull request (#6), even if it's trained only on the seed data | CNN in a pull request (#7), even if it's trained only on the seed data |
-| **Fri 4 Dec, 14:00** | Final model, retrained on the extended data if it's ready (#5) | Final model, retrained with augmentation (#8) |
-| **Fri 4 Dec, evening** | Slides for your parts (#10) | Slides for your parts (#10) |
+| **Thu 10 Dec, evening** | Classical model in a pull request (#6), even if it's trained only on the seed data | CNN in a pull request (#7), even if it's trained only on the seed data |
+| **Fri 11 Dec, 14:00** | Final model, retrained on the extended data if it's ready (#5) | Final model, retrained with augmentation (#8) |
+| **Fri 11 Dec, evening** | Slides for your parts (#10) | Slides for your parts (#10) |
 
 **If the extra data isn't ready by Thursday evening, both models train on the seed data only.** A working model on less data beats a better model that isn't finished.
 
