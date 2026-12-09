@@ -14,15 +14,15 @@
     "min_dur_s": 0.2
   },
   "sheep": {
-    "on": 0.4,
-    "off": 0.30000000000000004,
+    "on": 0.25,
+    "off": 0.1875,
     "median_frames": 3,
-    "min_gap_s": 0.2,
+    "min_gap_s": 0.55,
     "min_dur_s": 0.2
   },
   "cow": {
-    "on": 0.4,
-    "off": 0.30000000000000004,
+    "on": 0.25,
+    "off": 0.1875,
     "median_frames": 3,
     "min_gap_s": 0.55,
     "min_dur_s": 0.2
@@ -31,7 +31,7 @@
     "on": 0.4,
     "off": 0.30000000000000004,
     "median_frames": 3,
-    "min_gap_s": 0.2,
+    "min_gap_s": 0.55,
     "min_dur_s": 0.2
   }
 }
