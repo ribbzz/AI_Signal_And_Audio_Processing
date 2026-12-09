@@ -1,4 +1,4 @@
-"""Fit both detectors on ESC folds 1-3. Run from the repository root."""
+"""Fit both detectors on ESC folds 1-3 (plus optional --extra folders). Run from the repository root."""
 import argparse
 from pathlib import Path
 import numpy as np
@@ -13,15 +13,27 @@ from farmsed.dl.model import MODEL_PATH as DL_PATH, Network
 from farmsed.soundscapes import list_clips
 
 
-def examples(root, rng, n):
+def active_windows(path, cap=None):
+    """Windows with energy near their center; at most `cap` loudest ones per clip."""
+    frames, _ = frame_audio(load_audio(path))
+    energy = np.mean(frames[:, SAMPLE_RATE//3:2*SAMPLE_RATE//3] ** 2, axis=1)
+    keep = np.flatnonzero(energy > max(1e-10, energy.max() * 0.06))
+    if cap is not None and len(keep) > cap:
+        keep = keep[np.argsort(energy[keep])[-cap:]]
+    return list(frames[keep])
+
+
+def examples(root, rng, n, extra=()):
+    seed_clips = list_clips(root, {"1", "2", "3"})
+    extra_clips = [list_clips(e, None) for e in extra]
     pools = []
-    for label, paths in list_clips(root, {"1", "2", "3"}).items():
+    for label, paths in seed_clips.items():
         windows = []
         for path in paths:
-            frames, _ = frame_audio(load_audio(path))
-            energy = np.mean(frames[:, SAMPLE_RATE//3:2*SAMPLE_RATE//3] ** 2, axis=1)
-            keep = energy > max(1e-10, energy.max() * 0.06)
-            windows.extend(frames[keep])
+            windows.extend(active_windows(path))
+        for clips in extra_clips:
+            for path in clips.get(label, []):
+                windows.extend(active_windows(path, cap=10))
         if not windows:
             raise ValueError(f"No training windows for {label}")
         pools.append(windows)
@@ -49,11 +61,16 @@ def examples(root, rng, n):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--extra", type=Path, action="append", default=[],
+                        help="extra folder(s) with dog/ cat/ sheep/ cow/ rooster/ others/, all used for training")
+    parser.add_argument("--n", type=int, default=3600, help="number of mixed training windows")
+    parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    rng = np.random.default_rng(42)
-    torch.manual_seed(42)
+    rng = np.random.default_rng(args.seed)
+    torch.manual_seed(args.seed)
     torch.set_num_threads(4)
-    x, y = examples(args.data, rng, 3600)
+    x, y = examples(args.data, rng, args.n, args.extra)
+    print("training windows:", x.shape, "positives per class:", y.sum(0).astype(int), flush=True)
     feat = descriptors(x)
     mean, scale = feat.mean(0), feat.std(0).clip(.01)
     centers = (feat - mean) / scale

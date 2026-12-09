@@ -37,7 +37,8 @@ The teacher sends the test audio **15 minutes before our slot**, and the JSON an
 The course seed is supplied separately (course OneDrive: `Support de cours/project/dataset`). Copy it to `data/seed/` with `uv run --no-sync python scripts/download_data.py --seed <path-to-dataset>`. Training replaces both local checkpoints. Tuning replaces the selected model's thresholds.
 
 ```sh
-uv run --no-sync python scripts/train.py --data data/seed
+uv run --no-sync python scripts/fetch_extra.py --seed data/seed --out data/extra --urbansound <UrbanSound8K folder>   # optional extra audio
+uv run --no-sync python scripts/train.py --data data/seed --extra data/extra --n 8000
 uv run --no-sync python -m farmsed.soundscapes --data data/seed --out data/validation --n 8 --folds 4 --seed 41
 uv run --no-sync python scripts/tune.py --validation data/validation --model classic
 uv run --no-sync python scripts/tune.py --validation data/validation --model dl
