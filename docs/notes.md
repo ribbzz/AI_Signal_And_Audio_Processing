@@ -107,7 +107,7 @@ On a 250 ms grid, comparing the active species in the final timelines, micro F1 
 
 ## Local rehearsal
 
-With the locked Python 3.12 environment installed, separate processes produced JSON and PNG for the second 60-second test recording in 6.41 seconds (classical) and 6.58 seconds (CNN), including startup. All 13 tests passed in this environment. Installation time is excluded.
+Final models, 9 December, fresh clone of the branch: `uv sync --locked --extra dl` plus the 13 tests took 18 s. On a new held-out minute delivered as a 44.1 kHz stereo file (the format we might receive), both models produced their JSON and plot in 7.3 s together (classical 1.2 s, CNN 2.2 s plus startup); strict event F1 on that minute was .28 (classical) and .31 (CNN). Earlier rehearsals also covered a 48 kHz 24-bit file with spaces in its name, a 75 s recording, and the Colab backup notebook's code (run locally; the Colab runtime itself is untested).
 
 ## Ten-minute talk
 
