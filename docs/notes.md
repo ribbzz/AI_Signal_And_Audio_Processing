@@ -35,6 +35,41 @@ One prediction and one reference must agree on species and fall within 0.5 secon
 
 The classical detector matched 49 events, added 154 unmatched predictions and missed 142 references. Its precision was .24 and recall .26. The CNN matched 54, added 126 unmatched predictions and missed 137. Its precision was .30 and recall .28.
 
+## Experiment: was the seed enough?
+
+The brief calls the seed set "intentionally small" and asks whether it is enough. We tested this directly: same features, same models and the same training and tuning recipe, adding only extra audio. Everything was scored on the same 20 held-out minutes (fold 5, soundscape seeds 51 and 7), with event-merging settings re-tuned on the fold-4 validation recordings each time.
+
+**Extra audio** (`scripts/fetch_extra.py`, not committed; `data/extra/manifest.csv` lists the source and license of each clip):
+
+| Class | Extra clips | Source |
+|---|---:|---|
+| Dog | 881 | FSD50K `Dog` (422) + UrbanSound8K `dog_bark` (459) |
+| Cat | 192 | FSD50K `Cat` + `Meow` |
+| Rooster | 66 | FSD50K `Chicken_and_rooster` with a rooster keyword |
+| Cow | 33 | FSD50K livestock clips with a cow keyword (no cow label exists) |
+| Sheep | 21 | FSD50K livestock clips with a sheep keyword |
+| Background | 1,586 | ESC-50 folds 1–3 other classes (hen, pig, crow…) + UrbanSound8K |
+
+Any clip sharing a Freesound ID with a seed clip was dropped (about 10% of the FSD50K animal clips), so no test recording leaks into training. FSD50K was limited to 12 clips per uploader.
+
+**Event F1 on the 20 held-out minutes:**
+
+| Training data | Classical | CNN |
+|---|---:|---:|
+| Seed only, 3,600 windows (the first models) | .25 | .27 |
+| Seed only, 8,000 windows, seed 42 / seed 7 | .25 / .24 | .28 / .25 |
+| **Seed + extra, 8,000 windows, seed 42 / seed 7** | **.28 / .29** | **.33 / .30** |
+
+The seed-only rows control for the larger number of training windows: without new audio, more windows don't help. The extra audio adds about +.04 (classical) and +.05 (CNN) on both random seeds, mostly by cutting false alarms (CNN: 274 → 185 unmatched predictions; precision .38).
+
+**Per class (seed 42, seed only → seed + extra):**
+- Dog false alarms halved (classical 115 → 59, CNN 76 → 33). Dog recall stays low: most short barks are still missed.
+- Cat and rooster improve for both models.
+- Sheep barely moves: only 2 extra minutes of sheep exist in FSD50K under our filters.
+- Cow gets worse for the classical model (.40 → .30). Several FSD50K "cow" clips are bulls or chewing rather than mooing, because cow and sheep have no labels of their own and were picked by title keywords.
+
+**Answer:** the seed was not enough. More varied audio helps exactly where we could find it (dog, cat, rooster) and not where we couldn't (sheep). Label quality matters as much as quantity (cow).
+
 ## Where the system fails
 
 In the first test minute the CNN draws a cow event from 39.62 to 50.37 s. The references contain short breaks, including 40.97–41.27 s. One long prediction cannot match the separate calls at both ends. Temporal pooling and post-processing can bridge these gaps. This is a plausible explanation for the example, not a measured attribution to a single stage.
