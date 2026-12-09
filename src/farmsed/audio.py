@@ -27,5 +27,5 @@ def frame_audio(y: np.ndarray, sr: int = SAMPLE_RATE,
     half = win // 2
     n = max(1, (len(y) - 1) // hop + 1)
     padded = np.pad(y, (half, win))
-    idx = np.arange(win)[None, :] + hop * np.arange(n)[:, None]
-    return padded[idx], np.arange(n) * hop / sr
+    windows = np.lib.stride_tricks.sliding_window_view(padded, win)[::hop][:n]
+    return windows, np.arange(n) * hop / sr

@@ -55,6 +55,18 @@ def _rms(x: np.ndarray) -> float:
     return float(np.sqrt(np.mean(x ** 2) + 1e-12))
 
 
+def combine_overlaps(events: list[Event]) -> list[Event]:
+    """One reference interval per continuously active species."""
+    merged = []
+    for event in sorted(events, key=lambda e: (e.animal, e.start)):
+        if merged and merged[-1].animal == event.animal and event.start <= merged[-1].end:
+            previous = merged[-1]
+            merged[-1] = Event(previous.start, max(previous.end, event.end), event.animal)
+        else:
+            merged.append(event)
+    return sorted(merged, key=lambda e: (e.start, e.animal))
+
+
 def make_soundscape(clips: dict[str, list[Path]], rng: random.Random, duration: float = 60.0,
                     n_events: tuple[int, int] = (8, 16), sr: int = SAMPLE_RATE
                     ) -> tuple[np.ndarray, list[Event]]:
@@ -90,7 +102,7 @@ def make_soundscape(clips: dict[str, list[Path]], rng: random.Random, duration: 
     peak = np.abs(mix).max()
     if peak > 0.99:
         mix = mix / peak * 0.99
-    return mix, sorted(events, key=lambda e: (e.start, e.animal))
+    return mix, combine_overlaps(events)
 
 
 def main() -> None:

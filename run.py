@@ -34,7 +34,7 @@ def main() -> None:
 
     t0 = time.perf_counter()
     model = load_model(args.model)
-    params_path = args.params or Path("params") / f"{args.model}.json"
+    params_path = args.params or Path(__file__).resolve().parent / "params" / f"{args.model}.json"
     params = PostParams.load(params_path if params_path.exists() else None)
 
     times, probs = model.predict_frames(args.wav)
