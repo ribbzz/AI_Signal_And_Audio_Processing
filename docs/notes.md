@@ -138,6 +138,8 @@ The models make different mistakes (the CNN is better on dogs, the CRNN on sheep
 
 On test set 1 the hybrid matches 136 calls (CNN 114) at precision .49; per animal it is best on sheep (.42), cow (.47) and rooster (.64), but dogs stay weak (.18). Looser rules: .56 (start only) and .64 (any overlap). It runs in about 4 s per minute (`run.py --model hybrid`).
 
+**How sensitive is it to the weights?** We also tried 40/30/30 and equal weights, each with its own event settings tuned on fold 4. All three tie on validation (.432–.433), but on the two test sets they average .42 (50/25/25), .42 (equal) and .37 (40/30/30). The weights themselves barely matter: the drop comes from the per-animal settings, which flip when tuned on only 8 validation minutes (rooster: start threshold .25 instead of .40 and gap merging .55 s instead of .10 s, test F1 .38 instead of .62). We keep 50/25/25 because it was chosen before looking at test scores; picking by test score would be tuning on the test set. The hybrid's gain over the CNN is real on both test sets, but its exact size is uncertain; tuning on more validation minutes is the fix.
+
 ## Where the system fails
 
 In the first test minute the first (seed-only) CNN draws a cow event from 39.62 to 50.37 s. The references contain short breaks, including 40.97–41.27 s. One long prediction cannot match the separate calls at both ends. Temporal pooling and post-processing can bridge these gaps. This is a plausible explanation for the example, not a measured attribution to a single stage.
@@ -154,12 +156,12 @@ Final models, 9 December, fresh clone of the branch: `uv sync --locked --extra d
 
 | Slides | Speaker | Content | Time |
 |---|---|---|---|
-| 1–4 | Amjad | Title, task, data splits, was the seed enough? | about 3 min |
+| 1–4 | Amjad | Title, task, data splits, was the seed enough? | about 3.5 min |
 | 5 | Amjad + Majd | The classical model and the CNN | about 1.5 min |
 | 6 | Rabeeh | From scores to events | about 1 min |
-| 7–9 | Majd | Final scores, timing vs wrong animal, one minute up close | about 2.5 min |
-| 10–12 | Rabeeh | Three timing fixes, the CRNN, the hybrid | about 2 min |
-| 13 | Rabeeh | Live: the teacher's recording (result evaluation) | 10 min slot |
-| 14 | All | Questions, with backup slides A–E | 10 min slot |
+| 7–9 | Majd | Classical vs CNN, timing vs wrong animal, one minute up close | about 3 min |
+| 10–13 | Rabeeh | Three timing fixes, the CRNN, the hybrid, the brief point by point | about 3.5 min |
+| 14 | Rabeeh | Live: the teacher's recording (result evaluation) | 10 min slot |
+| 15 | All | Questions, with backup slides A–E | 10 min slot |
 
-The talk is about 10 minutes; trim slides 9–11 if a rehearsal runs long. In the result evaluation, for each miss say whether it is a wrong animal or a correct animal with boundaries outside 0.5 s, and compare the three outputs (classical, CNN, hybrid).
+Full wording per slide: docs/speaker-script.pdf. The talk runs a bit over 10 minutes; say slides 9–13 faster if needed. In the result evaluation, for each miss say whether it is a wrong animal or a correct animal with boundaries outside 0.5 s, and compare the three outputs (classical, CNN, hybrid).
