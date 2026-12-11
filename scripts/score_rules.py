@@ -51,7 +51,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pred", type=Path, required=True, help="folder with <name>_<model>.json from run.py")
     ap.add_argument("--ref", type=Path, required=True, help="folder with reference <name>.json")
-    ap.add_argument("--model", choices=["classic", "dl", "crnn", "baseline"], required=True)
+    ap.add_argument("--model", choices=["classic", "dl", "crnn", "hybrid", "baseline"], required=True)
     args = ap.parse_args()
     for label, gap in (("each call separate", None), ("calls < 1 s apart merged", 1.0)):
         for name, ok in RULES.items():

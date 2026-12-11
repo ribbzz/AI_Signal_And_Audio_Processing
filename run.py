@@ -25,7 +25,7 @@ from farmsed.visualize import plot_events
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("wav", type=Path)
-    ap.add_argument("--model", default="classic", choices=["classic", "dl", "crnn", "baseline"])
+    ap.add_argument("--model", default="classic", choices=["classic", "dl", "crnn", "hybrid", "baseline"])
     ap.add_argument("--out", type=Path, default=Path("outputs"))
     ap.add_argument("--params", type=Path, default=None,
                     help="post-processing JSON; defaults to params/<model>.json if it exists")
