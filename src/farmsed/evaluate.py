@@ -66,7 +66,7 @@ def main() -> None:
     ap.add_argument("--pred", type=Path, required=True, help="folder of predicted <name>.json")
     ap.add_argument("--ref", type=Path, required=True, help="folder of reference <name>.json")
     ap.add_argument("--tolerance", type=float, default=TOLERANCE_S)
-    ap.add_argument("--model", choices=["classic", "dl", "crnn", "baseline"], help="score run.py outputs for this model")
+    ap.add_argument("--model", choices=["classic", "dl", "crnn", "hybrid", "baseline"], help="score run.py outputs for this model")
     args = ap.parse_args()
     total = None
     for ref_path in sorted(args.ref.glob("*.json")):
