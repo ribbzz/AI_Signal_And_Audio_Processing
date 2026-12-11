@@ -47,13 +47,16 @@ class EnergyBaseline:
 
 
 def load_model(name: str) -> FramePredictor:
-    """Return a ready-to-use model by name: 'classic', 'dl' or 'baseline'."""
+    """Return a ready-to-use model by name: 'classic', 'dl', 'crnn' or 'baseline'."""
     if name == "classic":
         from .classic.model import load
         return load()
     if name == "dl":
         from .dl.model import load
         return load()
+    if name == "crnn":
+        from .crnn.model import load
+        return load()
     if name == "baseline":
         return EnergyBaseline()
-    raise ValueError(f"unknown model {name!r}; expected classic, dl or baseline")
+    raise ValueError(f"unknown model {name!r}; expected classic, dl, crnn or baseline")
