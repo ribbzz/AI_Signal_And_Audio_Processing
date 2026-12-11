@@ -13,7 +13,7 @@ import soundfile as sf
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", type=Path, required=True)
-    parser.add_argument("--model", choices=["classic", "dl", "crnn"], required=True)
+    parser.add_argument("--model", choices=["classic", "dl", "crnn", "stacked"], required=True)
     args = parser.parse_args()
     model = load_model(args.model)
     cases = [(model.predict_frames(p), sf.info(p).duration, load_events(p.with_suffix(".json")))

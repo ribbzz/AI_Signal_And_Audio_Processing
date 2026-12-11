@@ -140,6 +140,28 @@ On test set 1 the hybrid matches 136 calls (CNN 114) at precision .49; per anima
 
 **How sensitive is it to the weights?** We also tried 40/30/30 and equal weights, each with its own event settings tuned on fold 4. All three tie on validation (.432–.433), but on the two test sets they average .42 (50/25/25), .42 (equal) and .37 (40/30/30). The weights themselves barely matter: the drop comes from the per-animal settings, which flip when tuned on only 8 validation minutes (rooster: start threshold .25 instead of .40 and gap merging .55 s instead of .10 s, test F1 .38 instead of .62). We keep 50/25/25 because it was chosen before looking at test scores; picking by test score would be tuning on the test set. The hybrid's gain over the CNN is real on both test sets, but its exact size is uncertain; tuning on more validation minutes is the fix.
 
+## Experiment: a learned head on top of the hybrid (stacking)
+
+Instead of one fixed 50/25/25 mix, a small trained head could decide per animal whom to trust ("for dog, listen to the CNN"). `src/farmsed/stacked/` fits one logistic regression per animal on the three models' score logits (on the CRNN's 23 ms grid), frame by frame. It is trained on 40 new fold-4 minutes, which the base models never trained on (`scripts/train_stacked.py`), event settings are tuned on the fold-4 validation minutes, and fold 5 is the test.
+
+Learned weights, variant "own" (each animal sees only its three scores; larger = more trust):
+
+| Animal | Classical | CNN | CRNN |
+|---|---:|---:|---:|
+| dog | −0.05 | 0.43 | 0.83 |
+| cat | 0.39 | 0.20 | 0.91 |
+| sheep | 0.02 | 0.00 | 1.04 |
+| cow | 0.12 | 0.19 | 0.72 |
+| rooster | 0.51 | 0.49 | 0.66 |
+
+| Combiner | Parameters per animal | Validation | Test 1 | Test 2 |
+|---|---:|---:|---:|---:|
+| Fixed hybrid 50/25/25 | shared mix | .43 | **.40** | **.44** |
+| Learned head, own scores | 4 | .43 | .37 | .42 |
+| Learned head, all 15 scores | 16 | **.47** | .31 | .33 |
+
+Validation picked the 15-score head, and it was the worst on test: it **overfits**. Fold 4 has only 8 clips per animal, reused across all 40 training minutes and the validation minutes, so the head learns those clips and validation cannot see it. The fewer parameters, the better it generalises; the fixed hybrid (no per-animal parameters) is still the best. The head did learn the intended idea (the CNN matters for dogs, the classical model barely for dogs and sheep), but it would need much more independent audio. `run.py --model stacked` runs the per-animal variant.
+
 ## Where the system fails
 
 In the first test minute the first (seed-only) CNN draws a cow event from 39.62 to 50.37 s. The references contain short breaks, including 40.97–41.27 s. One long prediction cannot match the separate calls at both ends. Temporal pooling and post-processing can bridge these gaps. This is a plausible explanation for the example, not a measured attribution to a single stage.
