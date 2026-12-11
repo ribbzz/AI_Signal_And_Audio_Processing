@@ -150,14 +150,16 @@ On a 250 ms grid, comparing the active species in the final timelines, micro F1 
 
 Final models, 9 December, fresh clone of the branch: `uv sync --locked --extra dl` plus the 13 tests took 18 s. On a new held-out minute delivered as a 44.1 kHz stereo file (the format we might receive), both models produced their JSON and plot in 7.3 s together (classical 1.2 s, CNN 2.2 s plus startup); strict event F1 on that minute was .28 (classical) and .31 (CNN). Earlier rehearsals also covered a 48 kHz 24-bit file with spaces in its name, a 75 s recording, and the Colab backup notebook's code (run locally; the Colab runtime itself is untested).
 
-## Ten-minute talk
+## Talk plan (docs/presentation.pdf)
 
-| Time | Speaker | What to show |
-|---|---|---|
-| 0–2 min | Amjad | Input, output, ESC sources, splits and overlap training |
-| 2–4 min | Amjad and Majd | Handcrafted features versus learned filters |
-| 4–6 min | Rabeeh | Frame grid, thresholds, overlap and the 500 ms rule |
-| 6–8 min | Majd | Side-by-side scores, sheep recall and cow boundary example |
-| 8–10 min | Rabeeh | Open the JSON and the full timeline from the supplied recording |
+| Slides | Speaker | Content | Time |
+|---|---|---|---|
+| 1–4 | Amjad | Title, task, data splits, was the seed enough? | about 3 min |
+| 5 | Amjad + Majd | The classical model and the CNN | about 1.5 min |
+| 6 | Rabeeh | From scores to events | about 1 min |
+| 7–9 | Majd | Final scores, timing vs wrong animal, one minute up close | about 2.5 min |
+| 10–12 | Rabeeh | Three timing fixes, the CRNN, the hybrid | about 2 min |
+| 13 | Rabeeh | Live: the teacher's recording (result evaluation) | 10 min slot |
+| 14 | All | Questions, with backup slides A–E | 10 min slot |
 
-If the live file contains a long quiet stretch, inspect the background lanes. For a missed call, distinguish a missing species label from a correct species whose boundaries fell outside the tolerance.
+The talk is about 10 minutes; trim slides 9–11 if a rehearsal runs long. In the result evaluation, for each miss say whether it is a wrong animal or a correct animal with boundaries outside 0.5 s, and compare the three outputs (classical, CNN, hybrid).
