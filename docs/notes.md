@@ -95,7 +95,33 @@ Because boundaries looked like the main error, we tried to fix them in post-proc
 1. **Snap boundaries to the audio (energy envelope + spectral-flux onsets).** Trim each event to where the mix is loud, split it at quiet gaps, snap starts to onsets. No setting beat "off" on validation (CNN F1 .346 off vs .22–.26 on). Reason: in a mix, the animal is only about 3 dB louder than the background and the other animals (median −28 dB inside true events vs −31 dB for the loudest 10% outside), so loudness cannot tell where *this* animal starts.
 2. **Decide every 0.1 s instead of every 0.25 s.** No gain (classical .25, CNN .26). Each decision still looks at a 1 s window, so the model's timing stays blurred by about ±0.5 s.
 
-A closer look also corrected our diagnosis: boundaries are not biased on average (median start error −0.12 s, 77% of starts within 0.5 s); the strict rule mostly fails on **ends** (about 40% more than 0.5 s off) and on merged or split calls. Fixing that needs a model that decides per short frame (for example a CNN followed by a GRU/LSTM producing a label every ~50 ms), which is the next step we would take.
+A closer look also corrected our diagnosis: boundaries are not biased on average (median start error −0.12 s, 77% of starts within 0.5 s); the strict rule mostly fails on **ends** (about 40% more than 0.5 s off) and on merged or split calls. Fixing that needs a model that decides per short frame; we tried exactly that next (see the CRNN experiment below).
+
+## Experiment: a CRNN that labels every 23 ms
+
+Because timing looked like the main error, we tried the course's sequence models: a **CRNN** (`src/farmsed/crnn/`). Three convolution blocks pool only along frequency, so every 23 ms frame keeps its own feature vector; a two-layer bidirectional GRU reads the frames in order and outputs five animal scores per frame. It trains on 12,000 ten-second mixtures from folds 1–3 plus the extra audio, labelled frame by frame from the exact call times (`scripts/train_crnn.py`, about 5 minutes on an RTX 2070); fold 4 picks the epoch and tunes the event settings; fold 5 is untouched.
+
+**Same 20 held-out minutes, strict event F1:**
+
+| Model | Seed 42 | Seed 7 | Precision (seed 42) | Recall (seed 42) |
+|---|---:|---:|---:|---:|
+| CNN (final) | .33 | .30 | .38 | .29 |
+| CRNN | .34 | .33 | .46 | .27 |
+
+Per class (seed 42) the CRNN is best on sheep (.28 vs .11), cat (.39 vs .34) and rooster (.56 vs .54), and worst on dog (.15 vs .24).
+
+**Did the timing get sharper?** Partly. Among calls each model finds at all:
+
+| | CNN | CRNN (seed 42 / 7) |
+|---|---:|---:|
+| Calls found (any overlap) | 68% | 65% / 67% |
+| Median start error | 0.33 s | 0.16 s / 0.15 s |
+| Median end error | 0.39 s | 0.29 s / 0.35 s |
+| Found calls with both ends within 0.5 s | 43% | 42% / 38% |
+
+Frame-level labels **halve the start error**, but ends and merged or split calls stay hard, and about a third of the calls are never detected by any model. So the strict score is now limited less by the decision rate and more by recognising unseen animals in a mixture (detection) and by where a call *ends* when background is as loud as the animal.
+
+**Decision:** the CRNN is about as good as the CNN overall (slightly better on both seeds, much more precise, but not a clear win), so the CNN stays our deep learning model for the demo. The CRNN is available as `run.py --model crnn`.
 
 ## Where the system fails
 

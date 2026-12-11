@@ -25,7 +25,7 @@ from farmsed.visualize import plot_events
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("wav", type=Path)
-    ap.add_argument("--model", default="classic", choices=["classic", "dl", "baseline"])
+    ap.add_argument("--model", default="classic", choices=["classic", "dl", "crnn", "baseline"])
     ap.add_argument("--out", type=Path, default=Path("outputs"))
     ap.add_argument("--params", type=Path, default=None,
                     help="post-processing JSON; defaults to params/<model>.json if it exists")
@@ -39,7 +39,9 @@ def main() -> None:
 
     times, probs = model.predict_frames(args.wav)
     y = load_audio(args.wav)
-    events = frames_to_events(times, probs, params, duration=len(y) / SAMPLE_RATE)
+    step = float(times[1] - times[0]) if len(times) > 1 else 0.25
+    hop_s = step if step < 0.1 else 0.25   # windowed models keep their 0.25 s grid; the CRNN uses its 23 ms frames
+    events = frames_to_events(times, probs, params, duration=len(y) / SAMPLE_RATE, hop_s=hop_s)
 
     args.out.mkdir(parents=True, exist_ok=True)
     stem = f"{args.wav.stem}_{args.model}"
