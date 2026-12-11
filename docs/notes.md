@@ -123,6 +123,21 @@ Frame-level labels **halve the start error**, but ends and merged or split calls
 
 **Decision:** the CRNN is about as good as the CNN overall (slightly better on both seeds, much more precise, but not a clear win), so the CNN stays our deep learning model for the demo. The CRNN is available as `run.py --model crnn`.
 
+## Hybrid: averaging all three models
+
+The models make different mistakes (the CNN is better on dogs, the CRNN on sheep and far more precise), so we averaged them. `src/farmsed/hybrid/` puts the classical and CNN scores on the CRNN's 23 ms grid (linear interpolation) and takes a weighted average per animal. `scripts/tune_hybrid.py` tries every weight combination in steps of 0.25 and re-tunes the event settings for each, on the fold-4 validation minutes only. Best: **50% classical, 25% CNN, 25% CRNN** (validation F1 .43; every mix beat the CRNN alone, .37, and several were within .02, so the exact weights matter little).
+
+**Strict event F1 on held-out fold-5 minutes:**
+
+| Model | Test set 1 (20 min) | Test set 2 (20 fresh min) | Average |
+|---|---:|---:|---:|
+| Classical | .28 | .33 | .31 |
+| CNN | .33 | .37 | .35 |
+| CRNN | .34 | .43 | .39 |
+| **Hybrid** | **.40** | **.44** | **.42** |
+
+On test set 1 the hybrid matches 136 calls (CNN 114) at precision .49; per animal it is best on sheep (.42), cow (.47) and rooster (.64), but dogs stay weak (.18). Looser rules: .56 (start only) and .64 (any overlap). It runs in about 4 s per minute (`run.py --model hybrid`).
+
 ## Where the system fails
 
 In the first test minute the first (seed-only) CNN draws a cow event from 39.62 to 50.37 s. The references contain short breaks, including 40.97–41.27 s. One long prediction cannot match the separate calls at both ends. Temporal pooling and post-processing can bridge these gaps. This is a plausible explanation for the example, not a measured attribution to a single stage.

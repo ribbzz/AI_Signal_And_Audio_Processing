@@ -54,6 +54,9 @@ def load_model(name: str) -> FramePredictor:
     if name == "dl":
         from .dl.model import load
         return load()
+    if name == "hybrid":
+        from .hybrid.model import load
+        return load()
     if name == "crnn":
         from .crnn.model import load
         return load()
