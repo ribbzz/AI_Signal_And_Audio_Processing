@@ -22,7 +22,7 @@ The [Colab backup](docs/backup.ipynb) runs the same commands in Colab if the dem
 
 ## Presentation day (Group 3: Saturday 12 December, 10:30–11:00, online)
 
-The teacher sends the test audio **15 minutes before our slot**, and the JSON and plot must be ready when the slot starts. The slot lasts **30 minutes**: 10 minutes of presentation, 10 minutes of result evaluation and 10 minutes of questions. The slides are [docs/presentation.pdf](docs/presentation.pdf): 13 talk slides plus backup slides A–E for the result evaluation and questions. [docs/notes.md](docs/notes.md) has the talk plan, every score and the failure analysis.
+The teacher sends the test audio **15 minutes before our slot**, and the JSON and plot must be ready when the slot starts. The slot lasts **30 minutes**: 10 minutes of presentation, 10 minutes of result evaluation and 10 minutes of questions. The slides are [docs/presentation.pdf](docs/presentation.pdf): 15 slides for the talk, the result evaluation and questions, plus backup slides A–E. [docs/speaker-script.pdf](docs/speaker-script.pdf) has what to say on every slide, who says it, and answers to likely questions. [docs/notes.md](docs/notes.md) has the talk plan, every score and the failure analysis.
 
 | Time | What happens |
 | --- | --- |
