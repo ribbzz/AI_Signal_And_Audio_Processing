@@ -95,7 +95,7 @@ Because boundaries looked like the main error, we tried to fix them in post-proc
 1. **Snap boundaries to the audio (energy envelope + spectral-flux onsets).** Trim each event to where the mix is loud, split it at quiet gaps, snap starts to onsets. No setting beat "off" on validation (CNN F1 .346 off vs .22–.26 on). Reason: in a mix, the animal is only about 3 dB louder than the background and the other animals (median −28 dB inside true events vs −31 dB for the loudest 10% outside), so loudness cannot tell where *this* animal starts.
 2. **Decide every 0.1 s instead of every 0.25 s.** No gain (classical .25, CNN .26). Each decision still looks at a 1 s window, so the model's timing stays blurred by about ±0.5 s.
 
-A closer look also corrected our diagnosis: boundaries are not biased on average (median start error −0.12 s, 77% of starts within 0.5 s); the strict rule mostly fails on **ends** (about 40% more than 0.5 s off) and on merged or split calls. Fixing that needs a model that decides per short frame (for example a CNN followed by a GRU/LSTM producing a label every ~50 ms), which is the next step we would take.
+A closer look also corrected our diagnosis: boundaries are not biased on average (median start error −0.12 s, 77% of starts within 0.5 s); the strict rule mostly fails on **ends** (about 40% more than 0.5 s off) and on merged or split calls. Fixing that needs a model that decides per short frame; we tried exactly that next (see the CRNN experiment below).
 
 ## Experiment: a CRNN that labels every 23 ms
 
